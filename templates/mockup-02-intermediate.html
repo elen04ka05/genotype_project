@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Промежуточные итоги</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f0e8;
+      --bg-deep: #e8e3d6;
+      --ink: #1a2e28;
+      --ink-soft: #4a5e56;
+      --accent: #1f6b57;
+      --accent-soft: #d4e8e0;
+      --line: #c9c2b2;
+      --card: #faf8f3;
+      --danger: #a33a2f;
+      --warn: #8b5a2b;
+      --ok: #1f6b57;
+      --radius: 4px;
+      --font-display: "Instrument Serif", Georgia, serif;
+      --font-body: "IBM Plex Sans", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .frame-label {
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      z-index: 100;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 48px;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+
+    .logo {
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: var(--accent);
+    }
+    .logo span { color: var(--ink); font-style: italic; }
+
+    nav {
+      display: flex;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+    nav a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      padding-bottom: 2px;
+    }
+    nav a.active {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+    }
+
+    .status-bar {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 48px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .status-bar h1 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 400;
+    }
+
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .progress .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .pipeline {
+      max-width: 1200px;
+      margin: 16px auto 0;
+      padding: 0 48px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .pipe-step {
+      padding: 10px 12px;
+      background: var(--bg-deep);
+      border-radius: var(--radius);
+      font-size: 11px;
+      border-left: 3px solid var(--line);
+    }
+
+    .pipe-step.done {
+      border-left-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .pipe-step.current {
+      border-left-color: var(--warn);
+      background: #f5ead8;
+    }
+
+    .pipe-step .t {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 48px 56px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card.wide { grid-column: 1 / -1; }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .card-head h2 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+    }
+
+    .card-head .tag {
+      font-size: 11px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Metrics strip */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .metric {
+      padding: 14px;
+      background: var(--bg-deep);
+      border-radius: var(--radius);
+    }
+
+    .metric .val {
+      font-family: var(--font-display);
+      font-size: 28px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .metric .lbl {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+
+    /* Confusion matrix */
+.matrix-wrap {
+    display: grid;
+    grid-template-columns: 28px 420px;
+    gap: 10px;
+    align-items: center;
+}
+
+.matrix {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    width: 420px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 3px;
+}
+
+.axis-x {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    width: 420px;
+    margin-top: 8px;
+    font-size: 14px;
+    text-align: center;
+    color: #71847c;
+}
+
+.axis-title {
+    grid-column: 2;
+    width: 420px;
+    text-align: center;
+    font-size: 14px;
+    margin-top: 8px;
+    color: #71847c;
+}
+
+    /* CWT placeholder */
+    .cwt {
+      height: 180px;
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg,
+          #1a3a4a 0%,
+          #1f6b57 18%,
+          #c4a35a 38%,
+          #a33a2f 55%,
+          #2a4a5c 72%,
+          #1a2e28 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cwt::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          transparent 0,
+          transparent 18px,
+          rgba(255,255,255,0.04) 18px,
+          rgba(255,255,255,0.04) 19px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          transparent 0,
+          transparent 14px,
+          rgba(0,0,0,0.08) 14px,
+          rgba(0,0,0,0.08) 15px
+        );
+    }
+
+    .cwt-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* K-mer histogram */
+    .hist {
+      height: 160px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .hist .h {
+      flex: 1;
+      background: var(--accent);
+      border-radius: 1px 1px 0 0;
+      opacity: 0.7;
+    }
+
+    .hist .h:nth-child(3n) { opacity: 0.45; height: 40% !important; }
+    .hist .h:nth-child(5n) { opacity: 0.9; }
+
+    .dist-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .dist-item {
+      text-align: center;
+      padding: 10px 6px;
+      background: var(--bg-deep);
+      border-radius: var(--radius);
+    }
+
+    .dist-item .n {
+      font-family: var(--font-display);
+      font-size: 22px;
+    }
+
+    .dist-item .c {
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .footer-actions {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 48px 48px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 20px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-ghost {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--ink-soft);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    @media (max-width: 900px) {
+      main, .status-bar, .pipeline, .footer-actions, header {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+      main { grid-template-columns: 1fr; }
+      .pipeline { grid-template-columns: 1fr 1fr; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+    }
+
+    .final-results-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 15px 26px;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid var(--accent);
+    transition: all 0.25s ease;
+    box-shadow: 0 5px 16px rgba(31, 107, 87, 0.15);
+}
+
+.final-results-button:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(26, 46, 40, 0.2);
+}
+
+.final-results-button .button-arrow {
+    font-size: 19px;
+    transition: transform 0.25s ease;
+}
+
+.final-results-button:hover .button-arrow {
+    transform: translateX(4px);
+}
+
+.final-results-actions {
+    display: flex;
+    justify-content: center;
+    margin: 35px 0;
+}
+  </style>
+</head>
+<body>
+
+  <header>
+    <nav>
+      <a href="mockup-02-intermediate.html" class="active">Анализ</a>
+    </nav>
+  </header>
+
+  <main>
+
+  <!-- ЛЕВАЯ КОЛОНКА: метрики + ROC -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Качество модели</h2>
+      <span class="tag">по выборке</span>
+    </div>
+
+    <!-- Компактные метрики -->
+    <div class="metrics" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
+      <div class="metric">
+        <div class="val">{{ "%.4f"|format(analysis.quality_metrics.loss) }}</div>
+        <div class="lbl">Loss (CE)</div>
+      </div>
+      <div class="metric">
+        <div class="val">{{ "%.2f"|format(analysis.quality_metrics.accuracy * 100) }}%</div>
+        <div class="lbl">Accuracy</div>
+      </div>
+      <div class="metric">
+        <div class="val">{{ "%.3f"|format(analysis.roc_data.macro_auc) }}</div>
+        <div class="lbl">Macro AUC</div>
+      </div>
+      <div class="metric">
+        <div class="val">{{ analysis.total_samples }}</div>
+        <div class="lbl">Образцов</div>
+      </div>
+    </div>
+
+
+
+    <!-- ROC-график -->
+    <div style="position: relative; height: 300px;">
+      <canvas id="rocChart"></canvas>
+    </div>
+
+    <!-- Мини-таблица по классам -->
+    <table class="metrics-table" style="margin-top: 14px;">
+      <thead>
+        <tr>
+          <th>Класс</th>
+          <th>Acc</th>
+          <th>AUC</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for class_id in [0, 1, 2, 3] %}
+          {% set key = class_id|string %}
+          {% set pc = analysis.roc_data.per_class[key] %}
+          {% set acc = analysis.quality_metrics.per_class_accuracy[key] %}
+          <tr>
+            <td>{{ class_id }}</td>
+            <td>
+              {% if acc is number and acc == acc %}
+                {{ "%.1f"|format(acc * 100) }}%
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if pc.skipped %}—{% else %}{{ "%.3f"|format(pc.auc) }}{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ПРАВАЯ КОЛОНКА: матрица ошибок -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Матрица ошибок</h2>
+      <span class="tag">Классы 0–3</span>
+    </div>
+
+    {% set matrix_max = namespace(value=1) %}
+    {% for row in analysis.confusion_matrix %}
+      {% for value in row %}
+        {% if value > matrix_max.value %}
+          {% set matrix_max.value = value %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    <div class="y-label">Истинный класс</div>
+
+    <div class="matrix">
+      {% for row in analysis.confusion_matrix %}
+        {% for value in row %}
+          <div
+            class="cell"
+            style="
+              background-color: rgba(31, 107, 87, {{ (0.08 + 0.82 * value / matrix_max.value) | round(2) }});
+              color: {% if value / matrix_max.value > 0.55 %}#ffffff{% else %}#1a2e28{% endif %};
+            "
+          >
+            {{ value }}
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <div class="axis-x">
+      <span>0</span>
+      <span>1</span>
+      <span>2</span>
+      <span>3</span>
+    </div>
+
+    <div class="axis-title">Предсказанный класс</div>
+  </section>
+
+</main>
+<div class="final-results-actions">
+    <a href="/results/{{ analysis_id }}" class="final-results-button">
+        Перейти к полному анализу
+        <span class="button-arrow">→</span>
+    </a>
+</div>
+
+<script>
+  (function () {
+    const rocData = {{ analysis.roc_data | tojson }};
+    console.log("ROC DATA:", rocData);
+
+    if (!rocData || !rocData.per_class) {
+      console.warn("roc_data отсутствует");
+      return;
+    }
+
+    const palette = ["#1f6b57", "#c4a35a", "#a33a2f", "#2a4a5c"];
+    const datasets = [];
+    let idx = 0;
+
+    for (const [cls, data] of Object.entries(rocData.per_class)) {
+      if (data.skipped) continue;
+
+      const pts = data.fpr.map((x, i) => ({ x: x, y: data.tpr[i] }));
+      pts.unshift({ x: 0, y: 0 });
+
+      datasets.push({
+        label: `класс ${cls} (AUC=${data.auc.toFixed(3)})`,
+        data: pts,
+        borderColor: palette[idx++ % palette.length],
+        backgroundColor: "transparent",
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0,
+      });
+    }
+
+    datasets.push({
+      label: "random",
+      data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      borderColor: "#9a9a9a",
+      borderDash: [6, 4],
+      borderWidth: 1,
+      pointRadius: 0,
+    });
+
+    const canvas = document.getElementById("rocChart");
+    if (!canvas) { console.warn("canvas#rocChart не найден"); return; }
+
+    new Chart(canvas, {
+      type: "line",
+      data: { datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        parsing: false,
+        scales: {
+          x: { type: "linear", min: 0, max: 1,
+               title: { display: true, text: "False Positive Rate" } },
+          y: { type: "linear", min: 0, max: 1,
+               title: { display: true, text: "True Positive Rate" } },
+        },
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+      },
+    });
+  })();
+</script>
+
+
+</body>
+</html>
